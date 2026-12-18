@@ -25,7 +25,7 @@ h1 em,.start-in h1 em{font-style:normal;background:linear-gradient(180deg,#fff3c
 body.is-host{overflow:hidden;height:100vh;cursor:default}
 #sky{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 #title{position:fixed;left:1vw;top:1.4vh;width:min(24vw,440px);min-width:270px;padding:1vh 1vw .9vh;border-radius:18px;
-  background:linear-gradient(160deg,rgba(14,26,80,.88),rgba(14,26,80,.66));border:1px solid rgba(160,210,255,.28);
+  background:linear-gradient(160deg,rgba(14,26,80,.97),rgba(18,32,92,.95));border:1px solid rgba(160,210,255,.28);
   box-shadow:0 10px 40px rgba(0,0,20,.35);font-size:clamp(11px,.82vw,16px);z-index:3}
 #title h1{font-family:var(--fd);font-weight:400;font-size:clamp(22px,2.1vw,42px);line-height:1.08;margin:.2em 0 .25em;text-shadow:0 3px 18px rgba(80,140,255,.45)}
 #title h1 small{font-size:.45em;color:#ffe9b8;background:rgba(255,214,90,.16);border:1px solid rgba(255,214,90,.5);border-radius:99px;padding:.1em .6em;vertical-align:middle}
@@ -463,6 +463,13 @@ body.kbd #g-pad{display:none}
 #g-guide ol b{color:var(--red);font-weight:bold}
 #g-guide small{display:block;color:#6a7090;font-size:12.5px}
 .zb em{font-style:normal;color:#fff;font-size:.9em;opacity:.95}
+
+.dung{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-family:var(--fd);font-size:86px;color:#ffd56a;-webkit-text-stroke:3px #b51f32;text-shadow:0 6px 0 rgba(0,0,0,.25);pointer-events:none;z-index:4;animation:dung .7s ease-out forwards}
+@keyframes dung{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}25%{transform:translate(-50%,-50%) scale(1.15);opacity:1}100%{transform:translate(-50%,-60%) scale(1);opacity:0}}
+#g-view.beatflash::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 10px rgba(255,214,90,.9),inset 0 0 60px rgba(226,58,76,.55);animation:bflash .45s ease-out forwards;z-index:3}
+@keyframes bflash{from{opacity:1}to{opacity:0}}
+
+.song-card,.song-pill{background:linear-gradient(160deg,rgba(14,26,80,.97),rgba(18,32,92,.95))!important}
 
 </style>
 </head>
@@ -3161,9 +3168,10 @@ const Snd = (() => {
     try {
       if (!ac) {
         const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }   // 아이폰 무음 스위치에도 소리가 나도록
         ac = new A(); master = ac.createGain(); master.gain.value = 0.55; master.connect(ac.destination);
       }
-      if (ac.state === 'suspended') ac.resume();
+      if (ac.state !== 'running' && ac.state !== 'closed') ac.resume();
       return ac;
     } catch (e) { return null; }
   }
@@ -3188,6 +3196,31 @@ const Snd = (() => {
     bp.frequency.setValueAtTime(f0, a.currentTime); bp.frequency.exponentialRampToValueAtTime(f1, a.currentTime + dur);
     const g = a.createGain(); g.gain.value = vol; s.connect(bp); bp.connect(g); g.connect(master); s.start();
   }
+  /* 북소리: 작은 폰 스피커에서도 크게 들리도록 배음 + 북채 소리를 섞고, 리미터로 크게 키워요 */
+  let dbus = null;
+  function drumBus(a) {
+    if (dbus && dbus.context === a) return dbus;
+    const c = a.createDynamicsCompressor(); c.threshold.value = -16; c.knee.value = 4; c.ratio.value = 12; c.attack.value = 0.001; c.release.value = 0.12;
+    const g = a.createGain(); g.gain.value = 1.35; c.connect(g); g.connect(a.destination); dbus = c; return c;
+  }
+  function makeDrum(a, out, t, v) {
+    [[220, 98, 1.0, 0.6], [440, 196, 0.6, 0.42], [660, 300, 0.32, 0.26], [1320, 700, 0.12, 0.1]].forEach(([f0, f1, vol, dur]) => {
+      const o = a.createOscillator(), g = a.createGain(); o.type = 'sine';
+      o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.05);
+    });
+    const n = Math.floor(a.sampleRate * 0.07), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const s = a.createBufferSource(); s.buffer = buf;
+    const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 0.8;
+    const g = a.createGain(); g.gain.value = 1.1 * v; s.connect(bp); bp.connect(g); g.connect(out); s.start(t);
+  }
+  /* 같은 소리가 너무 자주 겹치지 않게 (ms) */
+  const GAP = { chime: 1500, fanfare: 3500, rise: 1500, whoosh: 700, boom: 1200, wrong: 600, pop: 120, tap: 50, bell: 150, jump: 60, bonk: 200, boing: 250, tick: 60 };
+  const lastPlay = {};
+  const log = [];
+  function gate(name) { const t = performance.now(), gp = GAP[name] || 0; if (lastPlay[name] && t - lastPlay[name] < gp) return false; lastPlay[name] = t; if (log.length > 300) log.shift(); log.push([name, Math.round(t)]); return true; }
   const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
   const api = {
     unlock() { ctx(); },
@@ -3201,13 +3234,13 @@ const Snd = (() => {
     fanfare() {
       const seq = [[523, 0], [659, .12], [784, .24], [1047, .4], [784, .58], [1047, .7], [1319, .9]];
       seq.forEach(([f, w]) => { tone(f, 0.5, 'triangle', 0.12, w); tone(f / 2, 0.5, 'sine', 0.06, w); });
-      setTimeout(() => api.chime(), 1100);
     },
     boom() { noise(0.6, 0.18, 120, 600); },
     jump() { const a = ctx(); if (!a || !enabled) return; const t = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t + 0.12); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.2); },
     boing() { const a = ctx(); if (!a || !enabled) return; const t = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.35); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.5); },
     bonk() { tone(392, 0.08, 'square', 0.05); tone(784, 0.18, 'triangle', 0.1, 0.04); },
-    drum(v = 1) { const a = ctx(); if (!a || !enabled) return; const t = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.3); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35 * v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.5); noise(0.12, 0.08 * v, 900, 300); },
+    drum(v = 1) { const a = ctx(); if (!a || !enabled) return; makeDrum(a, drumBus(a), a.currentTime + 0.005, v); },
+    _drumTest(a, out, t, v) { makeDrum(a, out, t, v); },
     tick() { tone(1200, 0.05, 'square', 0.03); },
     music(on) {
       musicOn = on; const a = ctx();
@@ -3231,6 +3264,8 @@ const Snd = (() => {
     },
     get musicOn() { return musicOn; }
   };
+  GAP.drum = 0; api._log = log;
+  for (const k of Object.keys(GAP)) { const f = api[k]; if (typeof f === 'function') api[k] = (...a) => { if (gate(k)) return f(...a); }; }
   return api;
 })();
 function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { } }
@@ -4291,7 +4326,7 @@ function startHost() {
     if (ox > 0) { s.fillStyle = '#93a3d8'; s.fillRect(0, (oy + GY * sc) * DPR, ox * DPR, stat.height); s.fillRect(stat.width - ox * DPR, (oy + GY * sc) * DPR, ox * DPR, stat.height); }
     placeBars();
     measureAvoid();
-    for (const p of Object.values(players)) if (p.f && !p.f.rise) { const q = spotFree(); if (p.f.y < skyTop()) { p.f.x = q.x; p.f.y = q.y; } }
+    layoutLanes();
   }
   addEventListener('resize', () => { resize(); placeSong(); });
   /* 알림 띠: 제목 상자 · 소원 방울 · QR 사이의 빈 하늘에 놓기 */
@@ -4355,23 +4390,42 @@ function startHost() {
   function ensureBody(p, x, y) {
     if (!p.b) { p.b = newBody(x == null ? rand(SPAWN.x1, SPAWN.x2) : x, y == null ? GY : y); p.inp = { l: false, r: false, j: false }; p.acc = { t: 0 }; p.vo = { x: 0, y: 0 }; p.sq = 0; p.born = now(); }
   }
-  function spotFree() {
-    const top = skyTop(), bot = 205;
-    let best = null, bd = -1;
-    const fl = []; for (const p of Object.values(players)) if (p.f) fl.push(p.f.rise ? p.f.rise.to : p.f);
-    for (let i = 0; i < 24; i++) {
-      const x = rand(80, WW - 80), y = rand(top + 40, Math.max(top + 60, bot));
-      if (avoidW.some(r => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1)) continue;
-      if (x > 840 && x < 1080 && y > 60) continue;    // 소원 방울 자리
-      let d = 1e9; for (const f of fl) d = Math.min(d, Math.hypot(f.x - x, (f.y - y) * 1.6));
-      if (d > bd) { bd = d; best = { x, y }; }
+  /* ---------- 소원 행렬: 하늘 길을 따라 소원이 끝없이 흘러가요 ---------- */
+  let FS = 1, UNIT = 310;           // FS: 작은 화면에서도 글씨가 읽히도록 키우는 배율 · UNIT: 소원 하나의 가로 길이
+  let LANES = [];
+  function layoutLanes() {
+    FS = clamp(0.95 / sc, 1, 1.9); UNIT = 310 * FS;
+    const top = skyTop() + 28 * FS, bot = 200;
+    const n = clamp(Math.floor((bot - top) / (66 * FS)) + 1, 2, 7);
+    const old = LANES;
+    if (old.length && old.length !== n) { let i = 0; for (const p of Object.values(players)) if (p.f && !p.f.dying) { p.f.lane = i % n; p.f.k = i; i++; } }
+    LANES = Array.from({ length: n }, (_, i) => ({ y: top + (bot - top) * i / (n - 1), speed: [24, 31, 27, 34, 22, 29, 25][i], base: old[i] ? old[i].base : rand(0, 2000), depth: 0.9 + 0.1 * i / Math.max(1, n - 1) }));
+    reflow(true);
+  }
+  function laneList(i) { return Object.values(players).filter(p => p.f && !p.f.dying && p.f.lane === i).sort((a, b) => a.f.k - b.f.k); }
+  function laneLen(n) { return Math.max(WW + UNIT * 1.6, n * UNIT); }
+  function slotX(lane, k, n) { const L = laneLen(n); return ((lane.base + k * L / Math.max(1, n)) % L + L) % L - UNIT; }
+  /* 줄 배치를 다시 할 때 소원이 순간이동하지 않도록, 지금 위치와의 차이(off)를 천천히 줄여요 */
+  function reflow(all) {
+    const fl = Object.values(players).filter(p => p.f && !p.f.dying);
+    for (const p of fl) if (all || p.f.lane == null || p.f.lane >= LANES.length) { if (p.f.lane == null || p.f.lane >= LANES.length) p.f.lane = -1; }
+    for (const p of fl) if (p.f.lane < 0) {
+      const cnt = LANES.map((_, i) => fl.filter(q => q.f.lane === i).length);
+      p.f.lane = cnt.indexOf(Math.min(...cnt)); p.f.k = 1e9;
     }
-    return best || { x: rand(300, WW - 300), y: rand(top + 40, Math.max(top + 60, bot)) };
+    LANES.forEach((lane, i) => {
+      const list = laneList(i), n = list.length, L = laneLen(n);
+      list.forEach((q, k) => {
+        const f = q.f, nx = slotX(lane, k, n);
+        if (f.vx != null && !f.rise) { let d = (f.vx - nx) % L; if (d > L / 2) d -= L; if (d < -L / 2) d += L; f.off = Math.abs(d) < L / 2 ? d : 0; }
+        f.k = k;
+      });
+    });
   }
   function makeFloater(p, rising) {
-    const to = spotFree();
-    p.f = { x: to.x, y: to.y, a: rand(0, TAU), depth: rand(0.85, 1.1), ph: rand(0, TAU), bub: rand(0, 30), born: now(), shown: 0, rise: null, alpha: 1 };
-    if (rising) { p.f.rise = { t0: now(), from: { x: GATE.x, y: GY - 70 }, to }; p.f.x = GATE.x; p.f.y = GY - 70; }
+    p.f = { lane: -1, k: 1e9, off: 0, ph: rand(0, TAU), dy: rand(-3, 3), born: now(), shown: 0, rise: null, alpha: 1, x: GATE.x, y: GY - 70 };
+    reflow(false);
+    if (rising) p.f.rise = { t0: now(), from: { x: GATE.x, y: GY - 70 } };
   }
 
   /* ---------- 네트워크 ---------- */
@@ -4457,7 +4511,7 @@ function startHost() {
   const ZS = {};
   for (const z of ZONES) ZS[z.id] = { id: z.id, st: 'wait', n: 0, need: S.size, m: [], rid: '', t0: now(), d: {}, sent: 0, key: '' };
   function needNow() { return Math.max(1, Math.min(S.size, activeCount())); }
-  function inZ(p, z) { const b = p.b; return b && inZone(z, b.x + (p.vo ? p.vo.x : 0), b.y + (p.vo ? p.vo.y : 0)); }
+  function inZ(p, z, m = 0) { const b = p.b; if (!b) return false; const x = b.x + (p.vo ? p.vo.x : 0), y = b.y + (p.vo ? p.vo.y : 0); return x >= z.x1 - m && x <= z.x2 + m && y >= z.y1 - (m ? 30 : 0) && y <= z.y2 + 2; }
   function zoneTick(dt) {
     const t = now(), need = needNow();
     for (const z of ZONES) {
@@ -4466,16 +4520,17 @@ function startHost() {
       s.n = present.length; s.ok = present.some(p => !p.gz.includes(z.id)) ? 1 : 0;
       if (s.st === 'wait') {
         s.need = need;
-        if (s.n >= need && present.some(p => !p.gz.includes(z.id)) && t - s.t0 > 1.5) {
-          s.st = 'count'; s.t0 = t; s.rid = uid(6); s.m = present.slice(0, 8).map(p => p.pid); s.d = {};
+        if (s.n >= need && present.some(p => !p.gz.includes(z.id)) && t - s.t0 > 2.5) {
+          s.st = 'count'; s.t0 = t; s.low = 0; s.rid = uid(6); s.m = present.slice(0, 8).map(p => p.pid); s.d = {};
           logEvent(`${z.e} ${z.n} · ${s.m.length}명이 모였어요!`); Snd.chime(); bcast(s, true);
         }
       } else if (s.st === 'count') {
         for (const p of present) if (!s.m.includes(p.pid) && s.m.length < 8) s.m.push(p.pid);
-        const still = s.m.filter(pid => present.some(p => p.pid === pid));
-        if (still.length < Math.min(s.need, need)) { s.st = 'wait'; s.t0 = t; s.m = []; bcast(s, true); continue; }
-        s.m = still;
-        if (t - s.t0 >= COUNT_S) startPlay(s, z, t);
+        // 구역 경계에서 살짝 흔들려도 바로 취소되지 않게: 조금 넓게 보고, 1.2초 넘게 모자랄 때만 취소
+        const still = s.m.filter(pid => { const p = players[pid]; return p && active(p) && inZ(p, z, 45); });
+        s.low = still.length < s.need ? (s.low || 0) + dt : 0;
+        if (s.low > 1.2) { s.st = 'wait'; s.t0 = t; s.m = []; bcast(s, true); continue; }
+        if (t - s.t0 >= COUNT_S) { if (still.length) s.m = still; startPlay(s, z, t); }
       } else if (s.st === 'play') {
         playTick(s, z, t, dt, present);
       } else if (s.st === 'win' || s.st === 'fail') {
@@ -4497,7 +4552,7 @@ function startHost() {
     s.st = 'play'; s.t0 = t; s.res = {};
     const mem = s.m.map(pid => players[pid]).filter(Boolean), K = mem.length;
     if (z.id === 'jump') {
-      s.d = { beats: 5, gap: 1.1, lead: 1.8 }; s.lim = s.d.lead + (s.d.beats - 1) * s.d.gap + 3.5; s.beatT0 = t + s.d.lead; s.lastBeat = -1;
+      s.d = { beats: 5, gap: 1.1, lead: 1.8 }; s.lim = s.d.lead + (s.d.beats - 1) * s.d.gap + 3.5; s.beatT0 = t + s.d.lead + 0.15; s.lastBeat = -1;
       for (const p of mem) if (p.demo) s.res[p.pid] = Array.from({ length: s.d.beats }, () => Math.random() < 0.82 ? 1 : 0).reduce((a, b) => a + b, 0);
     } else if (z.id === 'vault') {
       let op = K === 1 ? 'sq' : K === 2 ? pick(['sum', 'mul', 'diff']) : pick(['sum', 'diff', 'avg', 'sum']);
@@ -4512,13 +4567,13 @@ function startHost() {
       s.d = { plates: bridgePlates(k), occ: new Array(k).fill(0), hold: 0 }; s.hold = 0; s.lim = 45;
     }
     logEvent(`${z.e} ${z.n} 시작! ${mem.map(p => p.nick).slice(0, 4).join(' · ')}${mem.length > 4 ? ' 외' : ''}`);
-    Snd.chime(); bcast(s, true);
+    if (z.id !== 'jump') Snd.pop(); bcast(s, true);
   }
   function playTick(s, z, t, dt, present) {
     const el = t - s.t0;
     if (z.id === 'jump') {
       const i = Math.floor((t - s.beatT0) / s.d.gap + 0.02);
-      if (i > s.lastBeat && i < s.d.beats && t >= s.beatT0 + i * s.d.gap) { s.lastBeat = i; drumPulse = 1; softSnd(() => Snd.drum(0.7)); for (const pid of s.m) { const p = players[pid]; if (p && p.demo && p.b && p.b.g && Math.random() < 0.85) p.botJump = true; } }
+      if (i > s.lastBeat && i < s.d.beats && t >= s.beatT0 + i * s.d.gap) { s.lastBeat = i; drumPulse = 1; Snd.drum(1); floatText(470, GY - 200, '둥!', '#ffd56a'); for (const pid of s.m) { const p = players[pid]; if (p && p.demo && p.b && p.b.g && Math.random() < 0.85) p.botJump = true; } }
       const all = s.m.every(pid => s.res[pid] != null);
       if (all || el > s.lim) {
         const total = s.m.reduce((a, pid) => a + (s.res[pid] | 0), 0), need = Math.ceil(s.m.length * s.d.beats * 0.6);
@@ -4650,7 +4705,7 @@ function startHost() {
     $('#spot-wish').textContent = p.wish;
     el.classList.toggle('manual', !!manual);
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-    Snd.chime();
+    if (manual) Snd.pop();          // 자동 소개는 조용히 (소리가 반복되지 않도록)
   }
   function hideSpot() { spot = null; $('#spot').classList.remove('show'); lastSpot = now(); }
   $('#spot').addEventListener('click', e => {
@@ -4660,7 +4715,7 @@ function startHost() {
   });
   function setHidden(pid, h) {
     const p = players[pid]; if (!p) return; p.hid = h; dirty = true;
-    if (h) { if (p.f) p.f.dying = now(); if (spot && spot.pid === pid) hideSpot(); }
+    if (h) { if (p.f) { p.f.dying = now(); reflow(false); } if (spot && spot.pid === pid) hideSpot(); }
     else if (p.rel && !p.f) makeFloater(p, false);
     updateHud(); renderList();
   }
@@ -4866,8 +4921,9 @@ function startHost() {
     let best = null, bd = 1e9;
     for (const p of Object.values(players)) {
       if (!p.f || p.f.dying || p.hid) continue;
-      const d = Math.hypot(wx - p.f.x, wy - (p.f.y - 30));
-      if (d < 70 && d < bd) { bd = d; best = p.pid; }
+      const bx = unitBox(p); if (wx < bx.x0 || wx > bx.x1 || wy < bx.y0 || wy > bx.y1) continue;
+      const d = Math.hypot(wx - p.f.x, wy - p.f.y);
+      if (d < bd) { bd = d; best = p.pid; }
     }
     if (best) showSpot(best, true);
   });
@@ -4910,9 +4966,9 @@ function startHost() {
     g.drawImage(stat, 0, 0);
     g.setTransform(DPR * sc, 0, 0, DPR * sc, DPR * ox, DPR * oy);
     drawSkyFx(t, dt);
-    updateFloaters(Object.values(players).filter(p => p.f && (!p.hid || p.f.dying)), dt, t);
+    updateFloaters(dt, t);
     const fls = Object.values(players).filter(p => p.f && (!p.hid || p.f.dying));
-    fls.sort((a, b) => a.f.depth - b.f.depth);
+    fls.sort((a, b) => a.f.lane - b.f.lane);
     for (const p of fls) if (!p.f.rise) drawFloater(p, t);
     WArt.portalGlow(g, flash); WArt.portal(g, t, flash * 0.8, 0); WArt.gateLanterns(g, t);
     flash = Math.max(0, flash - dt * 1.4); bellSwing = Math.max(0, bellSwing - dt * 0.8); drumPulse = Math.max(0, drumPulse - dt * 3);
@@ -4929,7 +4985,6 @@ function startHost() {
     drawChars(t);
     for (const p of fls) if (p.f.rise) drawFloater(p, t);
     drawSpotRing(t);
-    drawBubbles(fls, t);
     drawParts(dt);
     if (party) drawParty(t);
     requestAnimationFrame(frame);
@@ -4976,66 +5031,80 @@ function startHost() {
         for (let i = 0; i < 4; i++) C(g, x - 15 + i * 10, y - 104, 3.4, ok[i] ? '#ffd34d' : 'rgba(255,255,255,.35)'); }
     }
   }
-  function updateFloaters(fls, dt, t) {
-    const top = skyTop();
-    for (const p of fls) {
-      const f = p.f;
-      if (f.dying) { f.alpha -= dt * 1.5; if (f.alpha <= 0) p.f = null; continue; }
-      if (f.rise) {
-        const k = clamp((t - f.rise.t0) / 2.6, 0, 1), e = easeInOut(k);
-        f.x = lerp(f.rise.from.x, f.rise.to.x, e) + Math.sin(k * Math.PI * 2) * 40;
-        f.y = lerp(f.rise.from.y, f.rise.to.y, e) - Math.sin(k * Math.PI) * 60;
-        if (k >= 1) f.rise = null;
-        continue;
-      }
-      f.a += dt * 0.25 * (0.5 + (hash(p.pid) % 7) / 10);
-      f.x += Math.cos(f.a) * 9 * dt; f.y += Math.sin(f.a * 1.3) * 5 * dt;
-      f.x = clamp(f.x, 50, WW - 50); f.y = clamp(f.y, top + 30, 215);
-      for (const r of avoidW) if (f.x > r.x0 && f.x < r.x1 && f.y > r.y0 && f.y < r.y1) { const q = spotFree(); f.x = lerp(f.x, q.x, 0.02); f.y = lerp(f.y, q.y, 0.02); }
-    }
+  function updateFloaters(dt, t) {
+    for (const lane of LANES) lane.base += lane.speed * dt;
+    let gone = false;
+    LANES.forEach((lane, i) => {
+      const list = laneList(i), n = list.length;
+      list.forEach((p, k) => {
+        const f = p.f;
+        f.slow = Math.max(0, (f.slow || 0) - dt);
+        f.off = (f.off || 0) * Math.exp(-dt * (f.slow > 0 ? 0.22 : 0.9));
+        const tx = slotX(lane, k, n) + f.off, ty = lane.y + f.dy + Math.sin(t * 1.1 + f.ph) * 4;
+        f.depth = lane.depth;
+        if (f.rise) {
+          const q = clamp((t - f.rise.t0) / 2.8, 0, 1), e = easeInOut(q);
+          const gx = clamp(tx, 120, WW - 120);
+          f.x = lerp(f.rise.from.x, gx, e) + Math.sin(q * Math.PI * 2) * 40; f.y = lerp(f.rise.from.y, ty, e) - Math.sin(q * Math.PI) * 60;
+          if (q >= 1) { f.rise = null; let d = gx - slotX(lane, k, n); const L = laneLen(n); if (d > L / 2) d -= L; if (d < -L / 2) d += L; f.off = d; f.slow = 9; f.cardA = 0; }
+        } else { f.x = tx; f.y = ty; f.cardA = Math.min(1, (f.cardA == null ? 1 : f.cardA) + dt * 1.5); }
+        f.vx = f.x;
+      });
+    });
+    for (const p of Object.values(players)) if (p.f && p.f.dying) { p.f.alpha -= dt * 1.5; if (p.f.alpha <= 0) { p.f = null; gone = true; } }
+    if (gone) reflow(false);
   }
+  /* 소원 카드 (늘 보여요) */
+  const CARD = new Map();
+  function cardSpr(p, rs) {
+    rs = Math.round(clamp(rs, 1, 3) * 4) / 4;
+    const k = p.pid + '|' + p.wish + '|' + p.nick + '|' + rs; let c = CARD.get(k); if (c) return c;
+    c = document.createElement('canvas'); const t = c.getContext('2d');
+    const sz = 14, maxW = 215;
+    t.font = `${sz}px ${FONT_B}`;
+    const lines = wrapText(t, p.wish || '…', maxW, 2);
+    const cat = CAT_BY[p.cat] || CATS[5];
+    t.font = `12px ${FONT_D}`; const head = `${cat.e} ${p.nick}`; const hw = t.measureText(head).width;
+    t.font = `${sz}px ${FONT_B}`;
+    const w = Math.ceil(Math.max(hw, ...lines.map(l => t.measureText(l).width)) + 22), h = Math.ceil(9 + 14 + lines.length * 17 + 5), tail = 9;
+    c.width = Math.ceil((w + tail + 4) * rs); c.height = Math.ceil((h + 4) * rs); c.w = w + tail + 4; c.h = h + 4;
+    t.scale(rs, rs); t.translate(tail + 1, 2);
+    t.shadowColor = 'rgba(0,0,30,.35)'; t.shadowBlur = 6; t.shadowOffsetY = 2;
+    rr(t, 0, 0, w, h, 11); t.fillStyle = 'rgba(255,253,245,.96)'; t.fill(); t.shadowBlur = 0; t.shadowOffsetY = 0;
+    t.lineWidth = 2; t.strokeStyle = '#ffcf5a'; t.stroke();
+    t.beginPath(); t.moveTo(1, h * 0.5 - 7); t.lineTo(-tail, h * 0.56); t.lineTo(1, h * 0.5 + 5); t.closePath(); t.fillStyle = 'rgba(255,253,245,.96)'; t.fill();
+    t.textAlign = 'left'; t.textBaseline = 'top';
+    t.font = `12px ${FONT_D}`; t.fillStyle = '#d23441'; t.fillText(head, 11, 7);
+    t.font = `${sz}px ${FONT_B}`; t.fillStyle = '#1b2350';
+    lines.forEach((l, i) => t.fillText(l, 11, 22 + i * 17));
+    CARD.set(k, c); return c;
+  }
+  function unitBox(p) { const f = p.f, px = 44 * (f.depth || 1) * FS; return { x0: f.x - px * 0.6, y0: f.y - px * 1.4, x1: f.x + px * 0.62 + 240 * FS, y1: f.y + px * 0.3 }; }
   function drawFloater(p, t) {
     const f = p.f; if (!f) return;
-    const px = Math.round(46 * f.depth / 2) * 2, x = f.x, y = f.y + Math.sin(t * 1.3 + f.ph) * 5;
+    if (f.x < -UNIT || f.x > WW + 40 || f.y < skyTop() - 120) return;
+    const px = Math.round(44 * (f.depth || 1) * FS / 2) * 2, x = f.x, y = f.y;
     g.save(); g.globalAlpha = clamp(f.alpha, 0, 1); g.translate(x, y);
     const cl = cloudSpr(px * 1.1); g.drawImage(cl, -cl.width / 2, -cl.height * 0.42);
     const spr = charSprite(p.ch, px * 2); g.save(); g.scale(0.5, 0.5); g.drawImage(spr, -spr.cx, -spr.foot + px * 0.12); g.restore();
-    const hx = px * 0.62, hy = -px * 1.02;
+    const hx = px * 0.5, hy = -px * 1.05;
     g.lineCap = 'round'; g.strokeStyle = '#c98a4b'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(px * 0.27, -px * 0.17); g.lineTo(hx, hy); g.stroke();
     const L = lanternSprite(Math.round(px * 0.5 / 2) * 2);
-    g.translate(hx, hy); g.rotate(Math.sin(t * 1.7 + f.ph) * 0.18);
-    g.drawImage(L, -L.width / 2, px * 0.05 + px * 0.3 - L.height / 2);
+    g.save(); g.translate(hx, hy); g.rotate(Math.sin(t * 1.7 + f.ph) * 0.18);
+    g.drawImage(L, -L.width / 2, px * 0.05 + px * 0.3 - L.height / 2); g.restore();
     g.restore();
-    if (!f.rise) { const nt = tagSpr(p.nick, 12); g.globalAlpha = clamp(f.alpha, 0, 1) * 0.9; g.drawImage(nt, x - nt.width / 2, y + px * 0.18); g.globalAlpha = 1; }
+    if (!f.rise && f.cardA > 0) {
+      const c = cardSpr(p, DPR * sc * FS);
+      g.globalAlpha = clamp(f.alpha, 0, 1) * f.cardA;
+      g.drawImage(c, x + px * 0.72, y - px * 0.62 - c.h * FS / 2, c.w * FS, c.h * FS);
+      g.globalAlpha = 1;
+    }
   }
   function drawSpotRing(t) {
-    if (!spot) return; const p = players[spot.pid]; if (!p || !p.f) return;
-    const r = 46 * (1.05 + 0.08 * Math.sin(t * 5));
-    g.beginPath(); g.arc(p.f.x + 6, p.f.y - 24, r, 0, TAU); g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,214,90,.9)'; g.setLineDash([10, 8]); g.lineDashOffset = -t * 40; g.stroke(); g.setLineDash([]);
-  }
-  function drawBubbles(fls, t) {
-    const n = fls.length, period = Math.max(14, n * 1.1), cands = [];
-    for (const p of fls) {
-      const f = p.f; if (!f || f.rise || f.dying) continue;
-      const age = t - f.born, ph = (t + f.bub) % period;
-      let a = 0, pri = 0;
-      if (age < 9) { a = clamp(Math.min(age - 2.5, 9 - age) * 2, 0, 1); pri = 100 - age; }
-      else if (ph < 5.5) { a = clamp(Math.min(ph, 5.5 - ph) * 2, 0, 1); pri = 50 - ph; }
-      if (spot && spot.pid === p.pid) a = 0;
-      if (a > 0.01) cands.push({ p, a, pri });
-    }
-    cands.sort((x, y) => y.pri - x.pri);
-    const placed = [];
-    for (const c of cands) {
-      if (placed.length >= 3) break;
-      const b = bubble(c.p, 15, true), f = c.p.f;
-      const bx = clamp(f.x - b.width / 2, 8, WW - b.width - 8), by = f.y + 30;
-      if (placed.some(r => bx < r.x1 && bx + b.width > r.x0 && by < r.y1 && by + b.height > r.y0)) continue;
-      if (avoidW.some(r => bx < r.x1 - 20 && bx + b.width > r.x0 + 20 && by < r.y1 - 60 && by + b.height > r.y0 + 20)) continue;
-      placed.push({ x0: bx, y0: by, x1: bx + b.width, y1: by + b.height });
-      g.globalAlpha = c.a; g.drawImage(b, bx, by + (1 - c.a) * 8); g.globalAlpha = 1;
-    }
+    if (!spot) return; const p = players[spot.pid]; if (!p || !p.f || p.f.rise) return;
+    const b = unitBox(p);
+    rr(g, b.x0 - 6, b.y0 - 6, b.x1 - b.x0 + 12, b.y1 - b.y0 + 12, 16); g.lineWidth = 3.5; g.strokeStyle = `rgba(255,214,90,${0.7 + 0.3 * Math.sin(t * 5)})`; g.setLineDash([10, 8]); g.lineDashOffset = -t * 40; g.stroke(); g.setLineDash([]);
   }
   function drawParts(dt) {
     for (let i = parts.length - 1; i >= 0; i--) {
@@ -5080,7 +5149,7 @@ function startHost() {
   };
   $('#start-preview').onclick = () => window.open(joinURL, '_blank');
   if (document.fonts) {
-    document.fonts.load(`20px Jua`).then(() => document.fonts.load(`20px "Gowun Dodum"`)).catch(() => { }).finally(() => { setTimeout(() => { TXT.clear(); resize(); }, 50); });
+    document.fonts.load(`20px Jua`).then(() => document.fonts.load(`20px "Gowun Dodum"`)).catch(() => { }).finally(() => { setTimeout(() => { TXT.clear(); CARD.clear(); resize(); }, 50); });
   }
   Net.init();
   Net.sub(UP, onUp, () => { Net.send(ALL, { t: 'hostup', cfg: cfgOut() }); });
@@ -5301,6 +5370,7 @@ function startPhone() {
     const KL = ['ArrowLeft', 'a', 'A', 'ㅁ'], KR = ['ArrowRight', 'd', 'D', 'ㅇ'], KJ = ['ArrowUp', ' ', 'w', 'W', 'ㅈ', 'Spacebar'];
     addEventListener('keydown', e => {
       if (!running) return;
+      Snd.unlock();
       if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
       const k = e.key;
       if (busy) { if (busy === 'tut' && (k === 'Enter' || k === ' ')) { e.preventDefault(); closeTut(); } return; }
@@ -5321,6 +5391,7 @@ function startPhone() {
     }
     function padUI() { $('#b-l').classList.toggle('on', padL); $('#b-r').classList.toggle('on', padR); $('#b-j').classList.toggle('on', padJ); }
     const pad = $('#g-pad');
+    $('#p-game').addEventListener('pointerdown', () => Snd.unlock(), true);
     pad.addEventListener('pointerdown', e => { e.preventDefault(); document.body.classList.remove('kbd'); Snd.unlock(); try { pad.setPointerCapture(e.pointerId); } catch (er) { } ptr.set(e.pointerId, padFromPoint(e.clientX, e.clientY)); padUpdate(); });
     pad.addEventListener('pointermove', e => { if (!ptr.has(e.pointerId)) return; const p = padFromPoint(e.clientX, e.clientY); if (p !== ptr.get(e.pointerId)) { ptr.set(e.pointerId, p); padUpdate(); } });
     const up = e => { if (ptr.delete(e.pointerId)) padUpdate(); };
@@ -5532,18 +5603,18 @@ function startPhone() {
       const d = z.d || {};
       const n = clamp(d.beats | 0, 1, 8), gap = clamp(+d.gap || 1.1, 0.6, 2), lead = clamp(+d.lead || 1.6, 0.5, 4);
       beat = { rid: z.rid, on: true, n, gap, t0: wt() + lead, hits: new Array(n).fill(0), sent: false, last: -1 };
-      $('#g-beat').hidden = false; beatUI();
-      toast('🥁 북이 “둥!” 울릴 때 다 같이 점프!', 2000);
+      $('#g-beat').hidden = false; beatUI(); Snd.unlock();
+      toast('🔊 소리를 켜 주세요! 북이 “둥!” 울릴 때 다 같이 점프!', 2400);
     }
     function beatPress() {
       const b = beat; if (!b) return;
       const w = wt(), rel = (w - b.t0) / b.gap, i = Math.round(rel), dt = (w - (b.t0 + i * b.gap));
-      if (i >= 0 && i < b.n && !b.hits[i] && dt > -0.32 && dt < 0.38) { b.hits[i] = 1; Snd.tap(4 + i); buzz(25); floatText(body.x, body.y - 80, '좋아요!', '#8ff0b8'); beatUI(); }
+      if (i >= 0 && i < b.n && !b.hits[i] && dt > -0.42 && dt < 0.45) { b.hits[i] = 1; Snd.tap(4 + i); buzz(25); floatText(body.x, body.y - 80, '좋아요!', '#8ff0b8'); beatUI(); }
     }
     function beatTick() {
       const b = beat; if (!b || !b.on) return;
       const w = wt(), i = Math.floor((w - b.t0) / b.gap + 0.5);
-      for (let k = b.last + 1; k <= Math.min(i, b.n - 1); k++) { if (w >= b.t0 + k * b.gap) { b.last = k; Snd.drum(1); drumPulse = 1; buzz(15); } }
+      for (let k = b.last + 1; k <= Math.min(i, b.n - 1); k++) { if (w >= b.t0 + k * b.gap) { b.last = k; Snd.drum(1); drumPulse = 1; buzz(70); dung(); } }
       if (w > b.t0 + (b.n - 1) * b.gap + 0.5 && !b.sent) {
         b.sent = true; b.on = false;
         const hits = b.hits.reduce((a, c) => a + c, 0), rid = b.rid;
@@ -5552,6 +5623,11 @@ function startPhone() {
         setTimeout(() => { if (beat === b) beat = null; $('#g-beat').hidden = true; }, 2500);
       }
       beatUI();
+    }
+    function dung() {   // 소리를 못 들어도 알 수 있게 화면에 크게 '둥!'
+      const el = document.createElement('div'); el.className = 'dung'; el.textContent = '둥!';
+      $('#g-view').appendChild(el); setTimeout(() => el.remove(), 700);
+      $('#g-view').classList.remove('beatflash'); void $('#g-view').offsetWidth; $('#g-view').classList.add('beatflash');
     }
     function beatUI() {
       const b = beat, el = $('#g-beat'); if (!b) { el.hidden = true; return; }
@@ -5595,7 +5671,7 @@ function startPhone() {
           ? '<li><b>1</b> 위의 내 숫자 조각을 확인해요</li><li><b>2</b> 식대로 계산해요 (내 숫자 × 내 숫자)</li><li><b>3</b> 답을 누르고 <em>열기</em>! 기회는 3번</li>'
           : '<li><b>1</b> 내 숫자를 친구들에게 <em>큰 소리로</em> 알려 줘요 📣</li><li><b>2</b> 친구들 숫자를 듣고 식을 계산해요 🧮</li><li><b>3</b> 누구든 한 명이 답을 누르고 <em>열기</em>! 기회는 3번</li>';
         $('#gv-in').textContent = '';
-        $('#g-vault').hidden = false; Snd.chime(); sendPos(true);
+        $('#g-vault').hidden = false; Snd.pop(); sendPos(true);
       }
       $('#gv-tries').textContent = `남은 기회 ${d.tries}번`;
       const fb = $('#gv-fb');
