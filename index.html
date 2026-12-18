@@ -434,6 +434,36 @@ body.kbd #g-pad{display:none}
 @keyframes popc{from{transform:translate(-50%,-50%) scale(.5);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
 @media (min-width:700px){#g-toast{bottom:auto;top:10px;transform:translate(-50%,-14px)}#g-toast.show{transform:translate(-50%,0)}}
 
+/* 소원 금고 식 · 단계 안내 */
+.gv-q{font-size:18px;line-height:1.4;word-break:keep-all}
+.gv-q b{color:var(--red);font-weight:400}
+.gv-q small{font-family:var(--fb);font-size:12.5px;color:#8a90a8}
+.gv-f{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 2px;background:#f3f6ff;border:2px dashed #c9d1f5;border-radius:14px;padding:8px 6px;margin:6px 0}
+.gv-f .vrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;width:100%}
+.gv-f i{font-style:normal;font-family:var(--fd);font-size:22px;color:var(--royal);padding:0 2px}
+.vc{display:inline-flex;flex-direction:column;align-items:center;min-width:46px;background:#fff;border:2px solid #c9d1f5;border-radius:10px;padding:2px 6px 3px}
+.vc small{font-size:10.5px;color:#7a80a0;max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vc b{font-family:var(--fd);font-weight:400;font-size:22px;line-height:1.05;color:#8a90a8}
+.vc.me{border-color:#1f4fc1;background:#eaf0ff}.vc.me b{color:#1f4fc1}
+.vc.ans{border-color:#ffb84d;background:#fff6dc}.vc.ans b{color:#d27a00}
+.vk{font-family:var(--fd);font-size:22px;color:var(--ink)}
+.vt{font-family:var(--fd);font-size:14px;background:#fff;border:2px solid #c9d1f5;border-radius:10px;padding:5px 7px;color:var(--royal)}
+.gv-steps{list-style:none;margin:4px 0 2px;padding:0;font-size:13.5px;line-height:1.45;color:#3b4366}
+.gv-steps li{display:flex;gap:6px;align-items:flex-start;padding:2px 0;word-break:keep-all}
+.gv-steps li b{flex:none;width:19px;height:19px;border-radius:50%;background:#1f4fc1;color:#fff;font-size:12px;display:grid;place-items:center;margin-top:1px}
+.gv-steps em{font-style:normal;color:var(--red);font-weight:bold}
+.gv-mine{padding:6px!important}
+.gv-mine b{font-size:46px!important}
+/* 단체 미션 시작 전 안내 카드 */
+#g-guide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,92%);background:rgba(255,253,246,.97);color:var(--ink);border:4px solid #ffd56a;border-radius:22px;padding:12px 16px 12px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.45);z-index:3;animation:popc .45s cubic-bezier(.3,1.7,.5,1)}
+.gg-e{font-size:40px;line-height:1}
+.gg-t{display:block;font-family:var(--fd);font-weight:400;font-size:24px;color:var(--royal);margin:2px 0 6px}
+.gg-t span{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;font-size:20px;margin-left:6px;vertical-align:middle;animation:pulse .9s infinite}
+#g-guide ol{margin:0 0 6px;padding:0 0 0 20px;text-align:left;font-size:14.5px;line-height:1.5;word-break:keep-all}
+#g-guide ol b{color:var(--red);font-weight:bold}
+#g-guide small{display:block;color:#6a7090;font-size:12.5px}
+.zb em{font-style:normal;color:#fff;font-size:.9em;opacity:.95}
+
 </style>
 </head>
 <body>
@@ -606,6 +636,7 @@ body.kbd #g-pad{display:none}
       <div id="g-toast"></div>
       <button id="g-enter" type="button" hidden>🏮 소원의 문 들어가기</button>
       <div id="g-result" hidden></div>
+      <div id="g-guide" hidden></div>
     </div>
     <div id="g-pad">
       <div class="pad-lr"><button id="b-l" type="button" aria-label="왼쪽">◀</button><button id="b-r" type="button" aria-label="오른쪽">▶</button></div>
@@ -620,7 +651,7 @@ body.kbd #g-pad{display:none}
           <li>✨ <b>별빛 8개</b> 모으기 <small>지도(오른쪽 위)의 노란 점</small></li>
           <li>🧮 파란 <b>‘수’ 블록</b>을 아래에서 머리로 콩! <b>퀴즈 2개</b> 맞히기</li>
           <li>🔔 맨 꼭대기 <b>소원 방울</b>을 점프해서 <b>3번</b> 울리기</li>
-          <li>👭 <b id="tut-g">단체 미션 1개</b> · <b id="tut-size">3</b>명이 모이면 시작!<br><small>🥁 다 함께 점프 · 🔐 소원 금고 · 🌉 소원 다리</small></li>
+          <li>👭 <b id="tut-g">단체 미션 1개</b> · <b id="tut-size">3</b>명이 모이면 시작!<br><small>🥁 다 함께 점프: 북소리에 맞춰 같이 점프<br>🔐 소원 금고: 각자 받은 숫자를 말로 모아 계산<br>🌉 소원 다리: 모인 인원만큼 생긴 발판에 한 명씩</small></li>
           <li>🏮 가운데 <b>소원의 문</b>으로 들어가면 소원이 하늘로!</li>
         </ul>
         <p class="tut-tip">빨간 복주머니 <b>福</b> 위에서 점프하면 슈웅~ 높이 날아요!</p>
@@ -638,8 +669,10 @@ body.kbd #g-pad{display:none}
     <div id="g-vault" class="g-modal" hidden>
       <div class="g-panel vault">
         <div class="gq-top"><b>🔐 소원 금고 암호 풀기</b><span id="gv-time">⏱</span></div>
-        <div class="gv-mine"><small>내 숫자 조각</small><b id="gv-mine">?</b><small id="gv-who"></small></div>
+        <div class="gv-mine"><small>나만 받은 숫자 조각</small><b id="gv-mine">?</b><small id="gv-who"></small></div>
         <p class="gv-q" id="gv-q"></p>
+        <div class="gv-f" id="gv-f"></div>
+        <ol class="gv-steps" id="gv-steps"></ol>
         <p id="gv-fb" class="gv-fb"></p>
         <div class="gv-in"><span id="gv-in"></span><small id="gv-tries"></small></div>
         <div id="gv-pad"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="del">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok">열기</button></div>
@@ -3666,14 +3699,18 @@ const BELL = { x: 960, y: 92, len: 13, w: 60, h: 64 };     // 매다는 점 (x, 
 const GATE = { x: 960, x1: 905, x2: 1015, ground: GY };
 /* 단체 미션 구역 (발바닥 좌표) */
 const ZONES = [
-  { id: 'jump', e: '🥁', n: '다 함께 점프!', s: '함께 점프', x1: 290, x2: 650, y1: 985, y2: 1001, sx: 470, sy: 790, desc: '북소리에 맞춰 다 같이 점프!' },
-  { id: 'vault', e: '🔐', n: '소원 금고', s: '소원 금고', x1: 770, x2: 1150, y1: 505, y2: 521, sx: 960, sy: 592, desc: '각자 받은 숫자 조각을 모아 암호 풀기' },
-  { id: 'bridge', e: '🌉', n: '소원 다리', s: '소원 다리', x1: 1270, x2: 1660, y1: 985, y2: 1001, sx: 1465, sy: 790, desc: '발판마다 한 명씩! 함께 3초 버티기' }
+  { id: 'jump', e: '🥁', n: '다 함께 점프!', s: '함께 점프', x1: 290, x2: 650, y1: 985, y2: 1001, sx: 470, sy: 790, desc: '북이 “둥!” 울릴 때 다 같이 점프!',
+    rule: ['북이 “둥!” 울릴 때마다 <b>다 같이 점프!</b>', '북은 <b>5번</b> 울려요 · 모두 합쳐 <b>60%</b> 넘게 맞히면 성공', '화면 위 동그라미가 <b>노랗게</b> 켜질 때가 점프 타이밍'] },
+  { id: 'vault', e: '🔐', n: '소원 금고', s: '소원 금고', x1: 770, x2: 1150, y1: 505, y2: 521, sx: 960, sy: 592, desc: '모인 친구마다 숫자 조각이 하나씩! 조각을 모아 계산하면 금고가 열려요',
+    rule: ['한 사람에게 <b>숫자 조각 1개</b>씩 생겨요', '내 숫자는 <b>말로 알려 주고</b>, 친구 숫자를 모아 <b>식을 계산</b>!', '누구든 한 명이 답을 넣고 <b>[열기]</b> · 기회 <b>3번</b>'] },
+  { id: 'bridge', e: '🌉', n: '소원 다리', s: '소원 다리', x1: 1270, x2: 1660, y1: 985, y2: 1001, sx: 1465, sy: 790, desc: '모인 인원만큼 발판이 생겨요 · 한 명씩 올라서 3초 버티기',
+    rule: ['<b>모인 인원만큼</b> 빛나는 발판(▼)이 생겨요 (최대 6개)', '발판 하나에 <b>한 명씩</b> 올라서요', '모두 올라선 채로 <b>3초</b> 버티면 무지개 다리!'] }
 ];
 const ZONE_BY = Object.fromEntries(ZONES.map(z => [z.id, z]));
 const SPAWN = { x1: 50, x2: 200 };
+const COUNT_S = 4;          // 단체 미션 시작 전 안내 시간 (초)
 function bridgePlates(k) {
-  k = clamp(k | 0, 1, 8);
+  k = clamp(k | 0, 1, 6);
   const a = 1305, b = 1625, out = [];
   for (let i = 0; i < k; i++) out.push(Math.round(k === 1 ? (a + b) / 2 : a + (b - a) * i / (k - 1)));
   return out;
@@ -4438,7 +4475,7 @@ function startHost() {
         const still = s.m.filter(pid => present.some(p => p.pid === pid));
         if (still.length < Math.min(s.need, need)) { s.st = 'wait'; s.t0 = t; s.m = []; bcast(s, true); continue; }
         s.m = still;
-        if (t - s.t0 >= 3) startPlay(s, z, t);
+        if (t - s.t0 >= COUNT_S) startPlay(s, z, t);
       } else if (s.st === 'play') {
         playTick(s, z, t, dt, present);
       } else if (s.st === 'win' || s.st === 'fail') {
@@ -4453,8 +4490,8 @@ function startHost() {
     const key = s.st + '|' + s.n + '|' + s.need + '|' + s.ok + '|' + s.m.join(',') + '|' + JSON.stringify(s.d);
     if (!force && (key === s.key || t - s.sent < (s.st === 'play' ? 0.4 : 0.5))) return;
     s.key = key; s.sent = t;
-    const tl = s.st === 'count' ? 3 - (t - s.t0) : s.st === 'play' ? (s.lim || 0) - (t - s.t0) : 0;
-    Net.send(ALL, { t: 'z', id: s.id, st: s.st, n: s.n, need: s.need, ok: s.ok, m: s.m, rid: s.rid, d: s.d, tl: Math.max(0, Math.round(tl * 10) / 10) });
+    const tl = s.st === 'count' ? COUNT_S - (t - s.t0) : s.st === 'play' ? (s.lim || 0) - (t - s.t0) : 0;
+    Net.send(ALL, { t: 'z', id: s.id, st: s.st, n: s.n, need: s.need, ok: s.ok, m: s.m, nm: s.m.map(pid => players[pid] ? players[pid].nick : '친구'), rid: s.rid, d: s.d, tl: Math.max(0, Math.round(tl * 10) / 10) });
   }
   function startPlay(s, z, t) {
     s.st = 'play'; s.t0 = t; s.res = {};
@@ -4468,9 +4505,10 @@ function startHost() {
       mem.forEach((p, i) => { let v = op === 'mul' ? randi(2, 12) : op === 'sq' ? randi(3, 15) : randi(2, 15); nums[p.pid] = v; vals.push(v); });
       if (op === 'avg') { const sum = vals.reduce((a, b) => a + b, 0) - vals[K - 1]; let last = vals[K - 1]; for (let d = 0; d < K; d++) { if ((sum + last + d) % K === 0) { last += d; break; } } vals[K - 1] = last; nums[mem[K - 1].pid] = last; }
       s.ans = op === 'sum' ? vals.reduce((a, b) => a + b, 0) : op === 'mul' ? vals[0] * vals[1] : op === 'diff' ? Math.max(...vals) - Math.min(...vals) : op === 'avg' ? vals.reduce((a, b) => a + b, 0) / K : vals[0] * vals[0];
-      s.d = { op, nums, tries: 3, wrong: null, by: null }; s.lim = 75;
+      const names = {}; mem.forEach(p => { names[p.pid] = p.nick; });
+      s.d = { op, nums, names, tries: 3, wrong: null, by: null }; s.lim = 90;
     } else if (z.id === 'bridge') {
-      const k = clamp(Math.min(s.need, K) || 1, 1, 6);
+      const k = clamp(K, 1, 6);          // 모인 인원만큼 발판 (최대 6개)
       s.d = { plates: bridgePlates(k), occ: new Array(k).fill(0), hold: 0 }; s.hold = 0; s.lim = 45;
     }
     logEvent(`${z.e} ${z.n} 시작! ${mem.map(p => p.nick).slice(0, 4).join(' · ')}${mem.length > 4 ? ' 외' : ''}`);
@@ -4531,12 +4569,13 @@ function startHost() {
     const act = ZONES.map(z => ZS[z.id]).filter(s => s.st === 'count' || s.st === 'play' || ((s.st === 'win' || s.st === 'fail') && now() - s.t0 < 3.2));
     const html = act.map(s => {
       const z = ZONE_BY[s.id], names = s.m.map(pid => players[pid] && players[pid].nick).filter(Boolean);
-      const left = Math.max(0, Math.ceil(s.st === 'count' ? 3 - (now() - s.t0) : (s.lim || 0) - (now() - s.t0)));
+      const left = Math.max(0, Math.ceil(s.st === 'count' ? COUNT_S - (now() - s.t0) : (s.lim || 0) - (now() - s.t0)));
       let st = s.st === 'count' ? `${left}초 뒤 시작!` : s.st === 'win' ? '성공! 🎉' : s.st === 'fail' ? '아쉬워요 😢' : '도전 중!';
-      if (s.st === 'play' && s.id === 'vault') st = `암호 풀기 · 기회 ${s.d.tries}번 · ⏱${left}`;
-      if (s.st === 'play' && s.id === 'bridge') st = `발판 ${s.d.occ.filter(Boolean).length}/${s.d.occ.length} · ⏱${left}`;
+      if (s.st === 'play' && s.id === 'vault') st = `기회 ${s.d.tries}번 · ⏱${left}초`;
+      if (s.st === 'play' && s.id === 'bridge') st = `발판 ${s.d.occ.filter(Boolean).length}/${s.d.occ.length} · ⏱${left}초`;
       if (s.st === 'play' && s.id === 'jump') st = `북소리에 맞춰 점프! ${Math.min(5, s.lastBeat + 1)}/5`;
-      return `<div class="zb ${s.st}"><b>${z.e} ${z.n}</b><span>${st}</span><small>${esc(names.slice(0, 5).join(' · '))}${names.length > 5 ? ' 외' : ''}</small></div>`;
+      const how = s.st === 'count' || s.st === 'play' ? { jump: '“둥!” 소리에 다 같이 점프', vault: '각자 받은 숫자를 말로 모아 계산해요', bridge: `발판 ${s.id === 'bridge' && s.d.occ ? s.d.occ.length : Math.min(6, s.m.length)}개에 한 명씩 올라 3초 버티기` }[s.id] : '';
+      return `<div class="zb ${s.st}"><b>${z.e} ${z.n}</b><span>${st}</span>${how ? `<em>${how}</em>` : ''}<small>${esc(names.slice(0, 5).join(' · '))}${names.length > 5 ? ' 외' : ''}</small></div>`;
     }).join('');
     const el = $('#zbar'); if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
   }
@@ -4884,7 +4923,7 @@ function startHost() {
     for (const k of BLOCKS) { blockFlash[k.id] = Math.max(0, (blockFlash[k.id] || 0) - dt * 3); WArt.block(g, k, 0, t, blockFlash[k.id]); }
     const bz = ZS.bridge;
     if (bz.st === 'play') WArt.plates(g, bz.d.plates, bz.d.occ, t, -1);
-    else if (bz.st === 'count') WArt.plates(g, bridgePlates(Math.min(bz.need, bz.m.length) || 1), null, t, -1);
+    else if (bz.st === 'count') WArt.plates(g, bridgePlates(bz.m.length || 1), null, t, -1);
     if (bz.st === 'win') WArt.rainbow(g, clamp((t - bz.t0) / 1.2, 0, 1));
     drawSigns(t);
     drawChars(t);
@@ -4909,7 +4948,7 @@ function startHost() {
     for (const z of ZONES) {
       const s = ZS[z.id];
       let l2 = s.n >= s.need && !s.ok ? `${s.n}명 · 모두 성공했어요 ✓` : `${s.n} / ${s.need}명 모이면 시작!`, sc2 = 1;
-      if (s.st === 'count') { l2 = `${Math.max(1, Math.ceil(3 - (t - s.t0)))}초 뒤 시작!`; sc2 = 1.08 + 0.05 * Math.sin(t * 10); }
+      if (s.st === 'count') { l2 = `${Math.max(1, Math.ceil(COUNT_S - (t - s.t0)))}초 뒤 시작!`; sc2 = 1.08 + 0.05 * Math.sin(t * 10); }
       else if (s.st === 'play') { l2 = '도전 중!'; sc2 = 1.06; }
       else if (s.st === 'win') l2 = '성공! 🎉'; else if (s.st === 'fail') l2 = '아쉬워요! 다시!';
       WArt.zoneSign(g, z, `${z.e} ${z.n}`, l2, COL[z.id], t, sc2);
@@ -5523,16 +5562,38 @@ function startPhone() {
       else el.querySelector('.bt-dots') && (el.querySelector('.bt-dots').innerHTML = dots);
     }
     // 소원 금고
-    const OPQ = { sum: n => `${n}명이 받은 숫자를 모두 더하면?`, diff: () => '가장 큰 수 − 가장 작은 수 = ?', avg: n => `${n}명 숫자의 평균은? (정수예요)`, mul: () => '두 사람의 숫자를 곱하면?' };
+    const OPQ = {
+      sum: n => `${n}명의 숫자를 <b>모두 더하면</b> 금고 암호!`,
+      mul: () => `두 사람의 숫자를 <b>곱하면</b> 금고 암호!`,
+      diff: () => `<b>가장 큰 수 − 가장 작은 수</b> 가 금고 암호!`,
+      avg: n => `${n}명 숫자의 <b>평균</b>이 금고 암호! <small>(딱 나누어떨어져요)</small>`,
+      sq: () => `<b>혼자 도전!</b> 내 숫자를 <b>두 번 곱하면</b> 금고 암호!`
+    };
+    function vaultFormula(z) {
+      const d = z.d || {}, nums = d.nums || {}, names = d.names || {};
+      const ord = (z.m || []).filter(pid => nums[pid] != null);
+      const chip = pid => pid === me.pid ? `<span class="vc me"><small>나</small><b>${nums[pid]}</b></span>` : `<span class="vc"><small>${esc(names[pid] || '친구')}</small><b>?</b></span>`;
+      const ans = '<i>=</i><span class="vc ans"><small>암호</small><b>?</b></span>';
+      const cs = ord.map(chip);
+      if (d.op === 'mul') return cs.join('<i>×</i>') + ans;
+      if (d.op === 'avg') return '<i>(</i>' + cs.join('<i>+</i>') + `<i>)</i><i>÷</i><span class="vk">${ord.length}</span>` + ans;
+      if (d.op === 'diff') return `<div class="vrow">${cs.join('')}</div><div class="vrow"><span class="vt">가장 큰 수</span><i>−</i><span class="vt">가장 작은 수</span>${ans}</div>`;
+      if (d.op === 'sq') return chip(me.pid) + '<i>×</i>' + chip(me.pid) + ans;
+      return cs.join('<i>+</i>') + ans;
+    }
     function vaultUpdate(z, prev) {
       const d = z.d || {};
       if (!vault || vault.rid !== z.rid) {
         vault = { rid: z.rid, val: '', tries: d.tries };
         busy = 'vault';
-        const mine = d.nums ? d.nums[me.pid] : '?';
+        const mine = d.nums ? d.nums[me.pid] : '?', solo = d.op === 'sq' || (z.m || []).length <= 1;
         $('#gv-mine').textContent = mine == null ? '?' : mine;
-        $('#gv-q').textContent = (OPQ[d.op] || OPQ.sum)((z.m || []).length);
-        $('#gv-who').textContent = `함께하는 친구 ${(z.m || []).length}명`;
+        $('#gv-q').innerHTML = (OPQ[d.op] || OPQ.sum)((z.m || []).length);
+        $('#gv-f').innerHTML = vaultFormula(z);
+        $('#gv-who').textContent = solo ? '지금 함께 뛰는 친구가 없어서 혼자 도전 모드예요' : `함께하는 친구 ${(z.m || []).length}명 · 친구 숫자는 말로 물어봐요!`;
+        $('#gv-steps').innerHTML = solo
+          ? '<li><b>1</b> 위의 내 숫자 조각을 확인해요</li><li><b>2</b> 식대로 계산해요 (내 숫자 × 내 숫자)</li><li><b>3</b> 답을 누르고 <em>열기</em>! 기회는 3번</li>'
+          : '<li><b>1</b> 내 숫자를 친구들에게 <em>큰 소리로</em> 알려 줘요 📣</li><li><b>2</b> 친구들 숫자를 듣고 식을 계산해요 🧮</li><li><b>3</b> 누구든 한 명이 답을 누르고 <em>열기</em>! 기회는 3번</li>';
         $('#gv-in').textContent = '';
         $('#g-vault').hidden = false; Snd.chime(); sendPos(true);
       }
@@ -5540,7 +5601,7 @@ function startPhone() {
       const fb = $('#gv-fb');
       if (d.wrong != null && (!prev || !prev.d || prev.d.wrong !== d.wrong || prev.d.tries !== d.tries)) {
         fb.textContent = `❌ ${d.wrong} 은(는) 아니에요! ${d.by ? '(' + d.by + ')' : ''} 숫자를 다시 모아 봐요`; fb.className = 'gv-fb no'; Snd.wrong(); buzz(80);
-      } else if (d.wrong == null) { fb.textContent = '친구들에게 내 숫자를 말로 알려 주고, 모두의 숫자를 모아 계산해요!'; fb.className = 'gv-fb'; }
+      } else if (d.wrong == null) { fb.textContent = ''; fb.className = 'gv-fb'; }
       vault.tl = z.tl; vault.at = T;
     }
     function closeVault() { $('#g-vault').hidden = true; if (busy === 'vault') busy = null; vault = null; }
@@ -5571,7 +5632,7 @@ function startPhone() {
         if (act.st === 'count') { html = `<b>${zz.e} ${zz.n} 시작! ${left || ''}</b><small>${zz.desc} · 여기 머물러요!</small>`; key = 'c' + act.id + left; }
         else if (act.id === 'bridge') {
           const d = act.d || {}, occ = d.occ || [], k = occ.filter(Boolean).length;
-          html = `<b>🌉 발판 ${k} / ${occ.length} · 모두 올라가 3초 버티기!</b><div class="zbar"><i style="width:${Math.round((d.hold || 0) * 100)}%"></i></div><small>⏱ ${left}초 · 빈 발판(▼)에 한 명씩!</small>`; key = 'b' + k + (d.hold || 0) + left;
+          html = `<b>🌉 발판 ${k} / ${occ.length} · 모두 올라가 3초 버티기!</b><div class="zbar"><i style="width:${Math.round((d.hold || 0) * 100)}%"></i></div><small>⏱ ${left}초 · 모인 ${occ.length}명 = 발판 ${occ.length}개 · 노란 ▼ 발판에 한 명씩!</small>`; key = 'b' + k + (d.hold || 0) + left;
         }
         else if (act.id === 'jump') { html = ''; key = 'j'; }
         else if (act.id === 'vault') { html = vault ? '' : `<b>🔐 소원 금고 도전 중 · ⏱ ${left}초</b><small><button type="button" class="zb" id="zv-open">암호 입력하기</button></small>`; key = 'v' + left + !!vault; }
@@ -5586,6 +5647,19 @@ function startPhone() {
           key = 'w' + z.id + n + need + done + okk;
         }
       }
+      // 시작 전 안내 카드
+      const gd = $('#g-guide');
+      if (act && act.st === 'count') {
+        const zz = ZONE_BY[act.id], left = Math.max(1, Math.ceil((act.tl || 0) - (T - act.at)));
+        const gk = act.rid + left;
+        if (gd.dataset.k !== gk) {
+          gd.dataset.k = gk;
+          const nm = (act.nm || []).filter(Boolean);
+          gd.innerHTML = `<div class="gg-e">${zz.e}</div><b class="gg-t">${zz.n} <span>${left}</span></b><ol>${zz.rule.map(r => `<li>${r}</li>`).join('')}</ol><small>함께하는 친구: ${esc(nm.join(' · ') || '나')}</small>`;
+        }
+        gd.hidden = false;
+      } else if (!gd.hidden) { gd.hidden = true; gd.dataset.k = ''; }
+      if (act && act.st === 'count') { html = ''; key = 'cnt'; }
       if (key !== zoneMsgKey) { zoneMsgKey = key; el.innerHTML = html; el.hidden = !html; const b = $('#zv-open'); if (b) b.onclick = () => { const s = Z.vault; if (s) { vault = null; vaultUpdate(s, null); } }; }
     }
 
@@ -5672,7 +5746,7 @@ function startPhone() {
       // 다리 발판
       const bz = Z.bridge;
       if (bz && (bz.st === 'play' || bz.st === 'count') && vis(1465, GY)) {
-        const d = bz.d || {}, xs = d.plates || bridgePlates(bz.need || me.cfg.size);
+        const d = bz.d || {}, xs = d.plates || bridgePlates((bz.m || []).length || 1);
         let mine = -1, best = 1e9; xs.forEach((x, i) => { if (!(d.occ || [])[i] && Math.abs(x - body.x) < best) { best = Math.abs(x - body.x); mine = i; } });
         WArt.plates(g, xs, d.occ, T, (bz.m || []).includes(me.pid) ? mine : -1);
       }
